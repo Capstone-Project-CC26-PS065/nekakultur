@@ -11,6 +11,7 @@ const isVercel = process.env.VERCEL === "1";
 
 const sequelize = new Sequelize(databaseUrl, {
   dialect: "postgres",
+  dialectModule: require("pg"),
   logging: false,
   dialectOptions: {
     connectionTimeoutMillis: 5000,
@@ -18,7 +19,7 @@ const sequelize = new Sequelize(databaseUrl, {
       ? {
           ssl: {
             require: true,
-            rejectUnauthorized: true,
+            rejectUnauthorized: false,
           },
         }
       : {}),
