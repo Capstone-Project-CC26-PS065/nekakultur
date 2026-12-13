@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import profil1 from "../assets/profil1.jpg";
 import pensil from "../assets/pensil.png";
 import gambar from "../assets/gambar.png";
+import ConfirmationModal from "../components/ConfirmationModal";
+import { useNotification } from "../components/NotificationContext";
 
 const getSafeImageSource = (source, fallback) =>
   typeof source === "string" &&
@@ -11,7 +13,9 @@ const getSafeImageSource = (source, fallback) =>
     ? source
     : fallback;
 
-function Profil() {
+function Profil({ onLogout }) {
+  const navigate = useNavigate();
+  const { showNotification } = useNotification();
   const [profil, setProfil] = useState({
     nama: "Pecinta Budaya",
     username: "pecintabudaya",
@@ -20,6 +24,8 @@ function Profil() {
   });
 
   const [karya, setKarya] = useState([]);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
   const profilePhoto = getSafeImageSource(profil.foto, profil1);
 
   useEffect(() => {
@@ -32,13 +38,25 @@ function Profil() {
     setKarya(savedKarya);
   }, []);
 
-  const handleDelete = (id) => {
-    const confirmDelete = window.confirm("Yakin mau hapus karya ini?");
-    if (!confirmDelete) return;
+  const handleDelete = () => {
+    if (pendingDeleteId === null) return;
+    const updated = karya.filter((item) => item.id !== pendingDeleteId);
+    try {
+      localStorage.setItem("karya", JSON.stringify(updated));
+      setKarya(updated);
+      setPendingDeleteId(null);
+      showNotification("Karya berhasil dihapus.", "success");
+    } catch (error) {
+      console.error("Karya gagal dihapus:", error);
+      showNotification("Karya gagal dihapus dari penyimpanan browser.", "error");
+    }
+  };
 
-    const updated = karya.filter((item) => item.id !== id);
-    setKarya(updated);
-    localStorage.setItem("karya", JSON.stringify(updated));
+  const handleLogout = () => {
+    setShowLogoutConfirmation(false);
+    onLogout();
+    showNotification("Berhasil keluar dari akun", "success");
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -167,6 +185,25 @@ function Profil() {
           </Link>
         </div>
 
+        <button
+          type="button"
+          onClick={() => setShowLogoutConfirmation(true)}
+          style={{
+            width: "100%",
+            marginTop: "10px",
+            padding: "12px",
+            border: "1px solid #bd382e",
+            borderRadius: "10px",
+            backgroundColor: "#fff",
+            color: "#bd382e",
+            fontSize: "14px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Logout
+        </button>
+
         <div style={{ marginTop: "30px" }}>
           <h3
             style={{ color: "#8B2500", marginBottom: "10px", fontWeight: 700 }}
@@ -234,7 +271,7 @@ function Profil() {
                         }}
                       />
                       <button
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => setPendingDeleteId(item.id)}
                         style={{
                           position: "absolute",
                           top: "8px",
@@ -272,6 +309,26 @@ function Profil() {
           </div>
         </div>
       </div>
+      {pendingDeleteId !== null && (
+        <ConfirmationModal
+          title="Hapus karya?"
+          message="Karya ini akan dihapus dari profil di browser ini."
+          confirmLabel="Hapus karya"
+          danger
+          onCancel={() => setPendingDeleteId(null)}
+          onConfirm={handleDelete}
+        />
+      )}
+      {showLogoutConfirmation && (
+        <ConfirmationModal
+          title="Keluar dari Akun?"
+          message="Kamu akan keluar dari sesi saat ini. Data akun dan progres belajarmu tetap aman dan bisa diakses kembali saat login."
+          confirmLabel="Logout"
+          danger
+          onCancel={() => setShowLogoutConfirmation(false)}
+          onConfirm={handleLogout}
+        />
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { AnimatePresence } from "framer-motion";
 
 import Navbar from "./components/Navbar";
 import PageTransition from "./components/PageTransition";
+import { useNotification } from "./components/NotificationContext";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -17,6 +18,7 @@ import UploadKarya from "./pages/UploadKarya";
 
 function App() {
   const location = useLocation();
+  const { showNotification } = useNotification();
 
   // 🔐 LOGIN STATE
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -39,26 +41,24 @@ function App() {
     setIsLoggedIn(!!token);
   }, []);
 
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("token");
+    setIsLoggedIn(false);
+  }, []);
+
   useEffect(() => {
     const handleUnauthorized = () => {
       const hadToken = Boolean(localStorage.getItem("token"));
-      localStorage.removeItem("token");
-      setIsLoggedIn(false);
+      handleLogout();
       if (hadToken) {
-        window.alert("Sesi login berakhir. Silakan masuk kembali.");
+        showNotification("Sesi login berakhir. Silakan masuk kembali.", "warning");
       }
     };
 
     window.addEventListener("nekakultur:unauthorized", handleUnauthorized);
     return () =>
       window.removeEventListener("nekakultur:unauthorized", handleUnauthorized);
-  }, []);
-
-  // 🔓 LOGOUT
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    setIsLoggedIn(false);
-  };
+  }, [handleLogout, showNotification]);
 
   return (
     <AnimatePresence mode="wait">
@@ -81,7 +81,7 @@ function App() {
           element={
             isLoggedIn ? (
               <>
-                <Navbar onLogout={handleLogout} />
+                <Navbar />
 
                 <Routes>
                   <Route
@@ -155,7 +155,7 @@ function App() {
                     path="/profil"
                     element={
                       <PageTransition>
-                        <Profil />
+                        <Profil onLogout={handleLogout} />
                       </PageTransition>
                     }
                   />

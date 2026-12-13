@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import profilDefault from "../assets/profil1.jpg";
+import { useNotification } from "../components/NotificationContext";
 
 const defaultProfile = {
   nama: "Pecinta Budaya",
@@ -27,6 +28,7 @@ const loadProfile = () => {
 };
 
 function EditProfil() {
+  const { showNotification } = useNotification();
   const [form, setForm] = useState(loadProfile);
   const [isReadingFoto, setIsReadingFoto] = useState(false);
   const fileInputRef = useRef(null);
@@ -56,7 +58,7 @@ function EditProfil() {
 
     if (!file.type.startsWith("image/")) {
       e.target.value = "";
-      alert("File harus berupa gambar.");
+      showNotification("File harus berupa gambar.", "warning");
       return;
     }
 
@@ -79,7 +81,7 @@ function EditProfil() {
       if (readerRef.current !== reader) return;
       readerRef.current = null;
       setIsReadingFoto(false);
-      alert("Foto profil tidak dapat dibaca.");
+      showNotification("Foto profil tidak dapat dibaca.", "error");
     };
 
     reader.readAsDataURL(file);
@@ -96,10 +98,13 @@ function EditProfil() {
       localStorage.setItem("profil", JSON.stringify({ ...form, foto }));
     } catch (error) {
       console.error("Profil gagal disimpan:", error);
-      alert("Profil gagal disimpan. Periksa ruang penyimpanan browser.");
+      showNotification(
+        "Profil gagal disimpan. Periksa ruang penyimpanan browser.",
+        "error"
+      );
       return;
     }
-    alert("Profil berhasil disimpan!");
+    showNotification("Profil berhasil disimpan.", "success");
   };
 
   const previewPhoto =

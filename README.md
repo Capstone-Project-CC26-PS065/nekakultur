@@ -1,11 +1,11 @@
 # NekaKultur
 
-NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Express dengan database MySQL.
+NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Express dengan database PostgreSQL.
 
 ## Menjalankan lokal
 
-1. Siapkan Node.js dan database MySQL lokal.
-2. Salin `backend/.env.example` menjadi `backend/.env`, lalu isi `MYSQL_URL` dan ganti `JWT_SECRET` dengan nilai acak minimal 32 karakter.
+1. Siapkan Node.js dan database PostgreSQL lokal atau proyek Supabase.
+2. Salin `backend/.env.example` menjadi `backend/.env`, lalu atur `DATABASE_URL`, `DB_SSL`, dan `JWT_SECRET` (acak, minimal 32 karakter). Untuk PostgreSQL lokal gunakan `DB_SSL=false`; untuk Supabase gunakan `DB_SSL=true`.
 3. Salin `frontend/.env.example` menjadi `frontend/.env`. URL API default menunjuk ke backend lokal.
 4. Jalankan backend:
 
@@ -27,9 +27,17 @@ NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Ex
 ## Deploy
 
 - **Frontend/Vercel:** atur `VITE_API_URL` ke URL publik backend. Jangan menaruh database URL atau JWT secret di environment frontend.
-- **Backend:** atur `NODE_ENV=production`, `MYSQL_URL`, `JWT_SECRET` (acak, minimal 32 karakter), dan `CLIENT_URL` ke domain frontend Vercel yang persis. Beberapa origin dapat dipisahkan dengan koma. `JWT_EXPIRES_IN` opsional (default `1d`); `PORT` memakai nilai dari platform atau `5000` sebagai fallback.
-- API menggunakan token JWT dalam header `Authorization: Bearer ...`; CORS mengizinkan header tersebut dan tidak memakai cookie lintas domain. Pada production hanya origin di `CLIENT_URL` yang diizinkan.
-- Jangan commit file `.env`; gunakan pengaturan environment pada platform deploy. Kegagalan koneksi MySQL akan tercatat di log backend dan mencegah server mulai.
+- **Backend:** atur `NODE_ENV=production`, `DATABASE_URL` PostgreSQL, `DB_SSL=true` untuk Supabase, `JWT_SECRET` (acak, minimal 32 karakter), dan `CLIENT_URL` ke domain frontend Vercel. Beberapa origin dapat dipisahkan dengan koma. `JWT_EXPIRES_IN` opsional (default `1d`); `PORT` memakai nilai dari platform atau `5000` sebagai fallback.
+- API menggunakan token JWT dalam header `Authorization: Bearer ...`; CORS mengizinkan header tersebut dan tidak memakai cookie lintas domain. Origin `CLIENT_URL` dan `http://localhost:5173` diizinkan.
+- Jangan commit file `.env`; gunakan pengaturan environment pada platform deploy. Kegagalan koneksi PostgreSQL dicatat di log dan endpoint readiness tetap tidak siap.
+
+## Skema Supabase
+
+1. Buka **SQL Editor** pada proyek Supabase.
+2. Jalankan isi [`backend/sql/schema.sql`](backend/sql/schema.sql) untuk membuat tabel pengguna yang digunakan API.
+3. Salin connection string PostgreSQL dari pengaturan database Supabase ke `DATABASE_URL` di environment backend. Aktifkan `DB_SSL=true`. `DATABASE_URL` hanya untuk backend.
+
+Backend juga menjalankan `sequelize.sync()` saat startup untuk memastikan model pengguna tersedia.
 
 ## Foto karya
 

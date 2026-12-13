@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useNotification } from "../components/NotificationContext";
 
 const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
 const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
@@ -8,6 +9,7 @@ const cloudImageLimit = 10 * 1024 * 1024;
 
 function UploadKarya() {
   const navigate = useNavigate();
+  const { showNotification } = useNotification();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -41,7 +43,7 @@ function UploadKarya() {
 
       if (!file.type.startsWith("image/")) {
         e.target.value = "";
-        alert("File harus berupa gambar!");
+        showNotification("File harus berupa gambar.", "warning");
         return;
       }
 
@@ -49,8 +51,9 @@ function UploadKarya() {
         cloudName && uploadPreset ? cloudImageLimit : localImageLimit;
       if (file.size > maxSize) {
         e.target.value = "";
-        alert(
-          `Ukuran foto maksimal ${Math.round(maxSize / 1024 / 1024)} MB.`
+        showNotification(
+          `Ukuran foto maksimal ${Math.round(maxSize / 1024 / 1024)} MB.`,
+          "warning"
         );
         return;
       }
@@ -66,13 +69,14 @@ function UploadKarya() {
     e.preventDefault();
 
     if (!form.judul.trim() || !form.deskripsi.trim() || !form.gambar) {
-      alert("Lengkapi semua data!");
+      showNotification("Lengkapi semua data terlebih dahulu.", "warning");
       return;
     }
 
     if (Boolean(cloudName) !== Boolean(uploadPreset)) {
-      alert(
-        "Konfigurasi Cloudinary belum lengkap. Isi cloud name dan upload preset."
+      showNotification(
+        "Konfigurasi Cloudinary belum lengkap. Isi cloud name dan upload preset.",
+        "error"
       );
       return;
     }
@@ -118,14 +122,15 @@ function UploadKarya() {
       });
       setPreviewFailed(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      alert("Karya berhasil diunggah!");
+      showNotification("Karya berhasil diunggah.", "success");
       navigate("/profil");
     } catch (error) {
       console.error("Upload karya gagal:", error);
-      alert(
+      showNotification(
         error.name === "QuotaExceededError"
           ? "Penyimpanan browser penuh. Atur Cloudinary untuk unggahan cloud."
-          : error.message || "Karya gagal diunggah."
+          : error.message || "Karya gagal diunggah.",
+        "error"
       );
     } finally {
       setUploading(false);

@@ -14,7 +14,7 @@
     "express-rate-limit": "^7.0.0",
     "helmet": "^7.0.0",
     "jsonwebtoken": "^9.0.0",
-    "mysql2": "^3.22.3",
+    "pg": "^8.23.1",
     "sequelize": "^6.37.8"
   },
   "devDependencies": {

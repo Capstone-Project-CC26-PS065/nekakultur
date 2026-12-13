@@ -1,0 +1,136 @@
+.notification-stack {
+  position: fixed;
+  z-index: 1400;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  width: min(390px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.notification-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 14px;
+  border: 1px solid #f1dfd2;
+  border-left: 5px solid #e8640c;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(58, 31, 18, 0.18);
+  color: #382319;
+  pointer-events: auto;
+  animation: notification-appear 180ms ease-out;
+}
+
+.notification-card--success {
+  border-left-color: #27835a;
+}
+
+.notification-card--error {
+  border-left-color: #c43d32;
+}
+
+.notification-card--warning {
+  border-left-color: #db8a16;
+}
+
+.notification-card--info {
+  border-left-color: #3978a8;
+}
+
+.notification-card__icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e5;
+  color: #8b2500;
+  font-weight: 700;
+}
+
+.notification-card--success .notification-card__icon {
+  background: #e7f5ed;
+  color: #27835a;
+}
+
+.notification-card--error .notification-card__icon {
+  background: #fcebea;
+  color: #c43d32;
+}
+
+.notification-card--warning .notification-card__icon {
+  background: #fff5df;
+  color: #a9680c;
+}
+
+.notification-card--info .notification-card__icon {
+  background: #eaf3fa;
+  color: #3978a8;
+}
+
+.notification-card__content {
+  min-width: 0;
+  flex: 1;
+}
+
+.notification-card__content strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+}
+
+.notification-card__content p {
+  overflow-wrap: anywhere;
+  color: #66564d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.notification-card__close {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #786b64;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.notification-card__close:hover {
+  background: #f7eee8;
+  box-shadow: none;
+  transform: none;
+}
+
+@keyframes notification-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .notification-stack {
+    top: 12px;
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-card {
+    animation: none;
+  }
+}

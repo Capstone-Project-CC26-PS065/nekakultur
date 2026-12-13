@@ -14,14 +14,14 @@ const app = express();
 const isProduction = process.env.NODE_ENV === "production";
 let databaseStatus = "starting";
 const clientUrl = process.env.CLIENT_URL || process.env.FRONTEND_URL || "";
-const allowedOrigins = clientUrl
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
-
-if (!isProduction) {
-  allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173");
-}
+const allowedOrigins = [
+  ...clientUrl
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+];
 
 app.use(helmet());
 app.use(

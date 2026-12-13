@@ -1,24 +1,28 @@
 const { Sequelize } = require("sequelize");
 
-const configuredDatabaseUrl =
-  process.env.MYSQL_URL || "mysql://root@127.0.0.1:3306/nekakultur_db";
+const databaseConfigured = Boolean(process.env.DATABASE_URL);
 const databaseUrl =
-  process.platform === "win32" && process.env.NODE_ENV !== "production"
-    ? configuredDatabaseUrl.replace(
-        /^(mysql:\/\/)([^/@]*@)?localhost(?=[:/])/i,
-        (match, protocol, credentials = "") =>
-          `${protocol}${credentials}127.0.0.1`
-      )
-    : configuredDatabaseUrl;
+  process.env.DATABASE_URL ||
+  "postgresql://postgres@127.0.0.1:5432/nekakultur_db";
+
+const isSupabaseUrl = /supabase\.(co|com)/i.test(databaseUrl);
+const sslEnabled = process.env.DB_SSL === "true" || isSupabaseUrl;
 
 const sequelize = new Sequelize(databaseUrl, {
-  dialect: "mysql",
+  dialect: "postgres",
   logging: false,
   dialectOptions: {
-    connectTimeout: 5000,
+    connectionTimeoutMillis: 5000,
+    ...(sslEnabled
+      ? {
+          ssl: {
+            require: true,
+            rejectUnauthorized: true,
+          },
+        }
+      : {}),
   },
   pool: {
-    // Sequelize's max/acquire provide connectionLimit and bounded wait-queue behavior.
     max: 5,
     min: 0,
     acquire: 5000,
@@ -27,9 +31,9 @@ const sequelize = new Sequelize(databaseUrl, {
 });
 
 const assertDatabaseConfigured = () => {
-  if (process.env.NODE_ENV === "production" && !process.env.MYSQL_URL) {
+  if (!databaseConfigured) {
     throw new Error(
-      "MYSQL_URL belum diatur. Tambahkan connection string database ke environment backend."
+      "DATABASE_URL belum diatur. Isi connection string PostgreSQL untuk lokal atau Supabase."
     );
   }
 };
@@ -38,10 +42,10 @@ const connectDB = async () => {
   assertDatabaseConfigured();
   try {
     await sequelize.authenticate();
-    console.log("Database connection established.");
+    console.log("PostgreSQL connection established.");
   } catch (err) {
     const code = err.original && err.original.code ? ` (${err.original.code})` : "";
-    console.error(`Database connection failed${code}: ${err.message}`);
+    console.error(`PostgreSQL connection failed${code}: ${err.message}`);
     throw err;
   }
 };
@@ -50,10 +54,10 @@ const initializeDatabase = async () => {
   try {
     assertDatabaseConfigured();
     await sequelize.sync();
-    console.log("Database models are ready.");
+    console.log("PostgreSQL models are ready.");
   } catch (err) {
     const code = err.original && err.original.code ? ` (${err.original.code})` : "";
-    console.error(`Database initialization failed${code}: ${err.message}`);
+    console.error(`PostgreSQL initialization failed${code}: ${err.message}`);
     throw err;
   }
 };

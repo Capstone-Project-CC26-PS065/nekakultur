@@ -5,9 +5,11 @@ import wayang from "../assets/wayang.png";
 import wayang2 from "../assets/wayang2.png";
 import motif from "../assets/motif.png";
 import logo from "../assets/logo.png";
+import { useNotification } from "../components/NotificationContext";
 
 function Login({ onLogin }) {
   const navigate = useNavigate();
+  const { showNotification } = useNotification();
 
   const [mode, setMode] = useState("menu");
   const [loading, setLoading] = useState(false);
@@ -28,13 +30,13 @@ function Login({ onLogin }) {
   const handleSubmit = async () => {
     try {
       if (!form.email || !form.password) {
-        alert("Isi semua field!");
+        showNotification("Isi semua field terlebih dahulu.", "warning");
         return;
       }
 
       // VALIDASI REGISTER
       if (mode === "daftar" && form.password !== form.konfirmasi) {
-        alert("Password tidak sama!");
+        showNotification("Password dan konfirmasi tidak sama.", "warning");
         return;
       }
 
@@ -67,7 +69,7 @@ function Login({ onLogin }) {
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.message || "Error ❌");
+        showNotification(data.message || "Permintaan gagal.", "error");
         return;
       }
 
@@ -80,12 +82,12 @@ function Login({ onLogin }) {
 
       // ✅ REGISTER SUCCESS
       if (mode === "daftar") {
-        alert("Register berhasil 🎉");
+        showNotification("Registrasi berhasil. Silakan masuk.", "success");
         setMode("masuk");
       }
     } catch (err) {
       console.error(err);
-      alert("Server error ❌");
+      showNotification("Server tidak dapat dijangkau. Coba lagi.", "error");
     } finally {
       setLoading(false);
     }

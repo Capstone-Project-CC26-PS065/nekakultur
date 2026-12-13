@@ -1,0 +1,87 @@
+.confirmation-modal__backdrop {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  place-items: center;
+  background: rgba(36, 22, 16, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.confirmation-modal {
+  width: min(100%, 420px);
+  padding: 28px;
+  border: 1px solid #f2dfd2;
+  border-radius: 20px;
+  background: #fffaf6;
+  box-shadow: 0 24px 70px rgba(32, 19, 13, 0.28);
+  text-align: center;
+}
+
+.confirmation-modal__mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e5;
+  color: #e8640c;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.confirmation-modal h2 {
+  margin-bottom: 8px;
+  color: #542615;
+  font-size: 20px;
+}
+
+.confirmation-modal p {
+  color: #76665d;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.confirmation-modal__actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirmation-modal__actions button {
+  min-width: 120px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmation-modal__cancel {
+  background: #f1e9e3;
+  color: #59473d;
+}
+
+.confirmation-modal__confirm {
+  background: #e8640c;
+  color: #fff;
+}
+
+.confirmation-modal__confirm--danger {
+  background: #bd382e;
+}
+
+@media (max-width: 420px) {
+  .confirmation-modal {
+    padding: 24px 18px;
+  }
+
+  .confirmation-modal__actions button {
+    min-width: 0;
+    flex: 1;
+  }
+}
