@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import API from "../api/api";
 import bali from "../assets/bali.png";
 import jkt from "../assets/jkt.png";
 import jatim from "../assets/jatim.png";
@@ -110,8 +109,6 @@ const provinsiSegera = [
 ];
 
 function Daerah({ sudahDibaca = [] }) {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterPulau, setFilterPulau] = useState("Semua");
 
@@ -130,31 +127,6 @@ function Daerah({ sudahDibaca = [] }) {
       (pulauMap[filterPulau] && pulauMap[filterPulau].includes(p.id));
     return matchSearch && matchPulau;
   });
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    fetch(`${API}/api/learning/materials?level=beginner`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Gagal ambil data");
-        }
-        return res.json();
-      })
-      .then((res) => {
-        setData(res);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.log(err);
-        alert("Gagal ambil data");
-        setLoading(false);
-      });
-  }, []);
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#FFF8F0" }}>

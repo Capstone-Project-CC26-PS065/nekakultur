@@ -9,8 +9,8 @@ const {
 
 const { verifyToken } = require("../middleware/authMiddleware");
 
-// Protected (harus login)
-router.get("/materials", verifyToken, getMaterials);
+// Public read access; changes remain authenticated.
+router.get("/materials", getMaterials);
 router.post("/materials", verifyToken, addMaterial);
 router.delete("/materials/:id", verifyToken, deleteMaterial);
 

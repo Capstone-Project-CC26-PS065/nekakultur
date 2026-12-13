@@ -24,11 +24,6 @@ exports.register = async (req, res) => {
       });
     }
 
-    const userExist = await User.findOne({ where: { email: normalizedEmail } });
-    if (userExist) {
-      return res.status(409).json({ message: "Email sudah terdaftar" });
-    }
-
     const hashed = await bcryptjs.hash(password, 10);
 
     const user = await User.create({
@@ -84,7 +79,7 @@ exports.login = async (req, res) => {
       { id: user.id },
       secret,
       {
-        expiresIn: "1d",
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
         issuer: "nekakultur-api",
         audience: "nekakultur-frontend",
       }

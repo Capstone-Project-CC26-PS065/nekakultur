@@ -2,26 +2,41 @@ import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import profilDefault from "../assets/profil1.jpg";
 
-function EditProfil() {
-  const [form, setForm] = useState(() => {
-    const saved = localStorage.getItem("profil");
-    return saved
-      ? JSON.parse(saved)
-      : {
-          nama: "Pecinta Budaya",
-          username: "pecintabudaya",
-          bio: "Melestarikan budaya Indonesia",
-          foto: "",
-        };
-  });
+const defaultProfile = {
+  nama: "Pecinta Budaya",
+  username: "pecintabudaya",
+  bio: "Melestarikan budaya Indonesia",
+  foto: "",
+};
 
-  const fileInputRef = useRef();
+const loadProfile = () => {
+  const saved = localStorage.getItem("profil");
+  if (!saved) return defaultProfile;
+
+  try {
+    const profile = JSON.parse(saved);
+    const foto =
+      typeof profile?.foto === "string" && !/^blob:/i.test(profile.foto)
+        ? profile.foto
+        : "";
+    return { ...defaultProfile, ...profile, foto };
+  } catch (error) {
+    console.error("Profil tersimpan tidak dapat dibaca:", error);
+    return defaultProfile;
+  }
+};
+
+function EditProfil() {
+  const [form, setForm] = useState(loadProfile);
+  const [isReadingFoto, setIsReadingFoto] = useState(false);
+  const fileInputRef = useRef(null);
+  const readerRef = useRef(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("profil");
-    if (saved) {
-      setForm(JSON.parse(saved));
-    }
+    return () => {
+      readerRef.current?.abort();
+      readerRef.current = null;
+    };
   }, []);
 
   const handleChange = (e) => {
@@ -33,26 +48,66 @@ function EditProfil() {
 
   const handleFotoChange = (e) => {
     const file = e.target.files[0];
+    if (!file) return;
 
-    if (file) {
-      const reader = new FileReader();
+    readerRef.current?.abort();
+    readerRef.current = null;
+    setIsReadingFoto(false);
 
-      reader.onloadend = () => {
+    if (!file.type.startsWith("image/")) {
+      e.target.value = "";
+      alert("File harus berupa gambar.");
+      return;
+    }
+
+    const reader = new FileReader();
+    readerRef.current = reader;
+    setIsReadingFoto(true);
+
+    reader.onload = () => {
+      if (readerRef.current !== reader) return;
+      if (typeof reader.result === "string") {
         setForm((prev) => ({
           ...prev,
           foto: reader.result,
         }));
-      };
+      }
+      readerRef.current = null;
+      setIsReadingFoto(false);
+    };
+    reader.onerror = () => {
+      if (readerRef.current !== reader) return;
+      readerRef.current = null;
+      setIsReadingFoto(false);
+      alert("Foto profil tidak dapat dibaca.");
+    };
 
-      reader.readAsDataURL(file);
-    }
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    localStorage.setItem("profil", JSON.stringify(form));
+    const foto =
+      typeof form.foto === "string" && !/^blob:/i.test(form.foto)
+        ? form.foto
+        : "";
+
+    try {
+      localStorage.setItem("profil", JSON.stringify({ ...form, foto }));
+    } catch (error) {
+      console.error("Profil gagal disimpan:", error);
+      alert("Profil gagal disimpan. Periksa ruang penyimpanan browser.");
+      return;
+    }
     alert("Profil berhasil disimpan!");
   };
+
+  const previewPhoto =
+    typeof form.foto === "string" &&
+    form.foto.trim() &&
+    !/^blob:/i.test(form.foto)
+      ? form.foto
+      : profilDefault;
 
   return (
     <div style={{ backgroundColor: "#F5EBDD", minHeight: "100vh" }}>
@@ -87,10 +142,11 @@ function EditProfil() {
           }}
         >
           <img
-            src={form.foto || profilDefault}
+            src={previewPhoto}
             alt="profil"
-            onError={(e) => {
-              e.target.src = profilDefault;
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = profilDefault;
             }}
             style={{
               width: "90px",
@@ -110,7 +166,7 @@ function EditProfil() {
 
           <button
             type="button"
-            onClick={() => fileInputRef.current.click()}
+            onClick={() => fileInputRef.current?.click()}
             style={{
               backgroundColor: "#FCE4D6",
               border: "none",
@@ -164,7 +220,9 @@ function EditProfil() {
             style={inputStyle}
           />
 
-          <button style={btnStyle}>Simpan</button>
+          <button style={btnStyle} disabled={isReadingFoto}>
+            {isReadingFoto ? "Memproses foto..." : "Simpan"}
+          </button>
         </form>
       </div>
     </div>

@@ -127,7 +127,7 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
 
   useEffect(() => {
     if (onMulaiDipelajari) onMulaiDipelajari(id);
-  }, [id]);
+  }, [id, onMulaiDipelajari]);
 
   useEffect(() => {
     if (!slideshow.length) return undefined;

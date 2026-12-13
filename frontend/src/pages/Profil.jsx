@@ -4,6 +4,13 @@ import profil1 from "../assets/profil1.jpg";
 import pensil from "../assets/pensil.png";
 import gambar from "../assets/gambar.png";
 
+const getSafeImageSource = (source, fallback) =>
+  typeof source === "string" &&
+  source.trim() &&
+  !/^blob:/i.test(source)
+    ? source
+    : fallback;
+
 function Profil() {
   const [profil, setProfil] = useState({
     nama: "Pecinta Budaya",
@@ -13,6 +20,7 @@ function Profil() {
   });
 
   const [karya, setKarya] = useState([]);
+  const profilePhoto = getSafeImageSource(profil.foto, profil1);
 
   useEffect(() => {
     const savedProfil = localStorage.getItem("profil");
@@ -58,10 +66,11 @@ function Profil() {
             }}
           >
             <img
-              src={profil.foto || profil1}
+              src={profilePhoto}
               alt="profil"
-              onError={(e) => {
-                e.target.src = profil1;
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = profil1;
               }}
               style={{
                 width: "90px",
@@ -197,59 +206,67 @@ function Profil() {
                   gap: "16px",
                 }}
               >
-                {karya.map((item) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      position: "relative",
-                      borderRadius: "12px",
-                      overflow: "hidden",
-                      backgroundColor: "#fff",
-                      boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
-                    }}
-                  >
-                    <img
-                      src={item.gambar}
-                      alt={item.judul}
+                {karya.map((item) => {
+                  const artworkPhoto = getSafeImageSource(item.gambar, gambar);
+
+                  return (
+                    <div
+                      key={item.id}
                       style={{
-                        width: "100%",
-                        aspectRatio: "1 / 1", // 🔥 ini bikin kotak kayak IG
-                        objectFit: "cover",
-                      }}
-                    />
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      style={{
-                        position: "absolute",
-                        top: "8px",
-                        right: "8px",
-                        backgroundColor: "rgba(0,0,0,0.6)",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "24px",
-                        height: "24px",
-                        cursor: "pointer",
-                        fontSize: "14px",
+                        position: "relative",
+                        borderRadius: "12px",
+                        overflow: "hidden",
+                        backgroundColor: "#fff",
+                        boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
                       }}
                     >
-                      ×
-                    </button>
-
-                    <div style={{ padding: "10px" }}>
-                      <p
+                      <img
+                        src={artworkPhoto}
+                        alt={item.judul}
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = gambar;
+                        }}
                         style={{
-                          fontSize: "13px",
-                          fontWeight: "600",
-                          margin: 0,
-                          color: "#333",
+                          width: "100%",
+                          aspectRatio: "1 / 1", // 🔥 ini bikin kotak kayak IG
+                          objectFit: "cover",
+                        }}
+                      />
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        style={{
+                          position: "absolute",
+                          top: "8px",
+                          right: "8px",
+                          backgroundColor: "rgba(0,0,0,0.6)",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: "24px",
+                          height: "24px",
+                          cursor: "pointer",
+                          fontSize: "14px",
                         }}
                       >
-                        {item.judul}
-                      </p>
+                        ×
+                      </button>
+
+                      <div style={{ padding: "10px" }}>
+                        <p
+                          style={{
+                            fontSize: "13px",
+                            fontWeight: "600",
+                            margin: 0,
+                            color: "#333",
+                          }}
+                        >
+                          {item.judul}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

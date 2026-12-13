@@ -10,7 +10,8 @@ function UploadKarya() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [form, setForm] = useState({
     judul: "",
     deskripsi: "",
@@ -19,14 +20,17 @@ function UploadKarya() {
 
   useEffect(() => {
     if (!form.gambar) {
-      setPreview("");
+      setPreview(null);
       return undefined;
     }
 
     const previewUrl = URL.createObjectURL(form.gambar);
-    setPreview(previewUrl);
+    setPreview({ file: form.gambar, url: previewUrl });
     return () => URL.revokeObjectURL(previewUrl);
   }, [form.gambar]);
+
+  const previewUrl =
+    preview && preview.file === form.gambar ? preview.url : null;
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -36,6 +40,7 @@ function UploadKarya() {
       if (!file) return;
 
       if (!file.type.startsWith("image/")) {
+        e.target.value = "";
         alert("File harus berupa gambar!");
         return;
       }
@@ -43,12 +48,14 @@ function UploadKarya() {
       const maxSize =
         cloudName && uploadPreset ? cloudImageLimit : localImageLimit;
       if (file.size > maxSize) {
+        e.target.value = "";
         alert(
           `Ukuran foto maksimal ${Math.round(maxSize / 1024 / 1024)} MB.`
         );
         return;
       }
 
+      setPreviewFailed(false);
       setForm((current) => ({ ...current, gambar: file }));
     } else {
       setForm((current) => ({ ...current, [name]: value }));
@@ -109,7 +116,8 @@ function UploadKarya() {
         deskripsi: "",
         gambar: null,
       });
-      fileInputRef.current.value = "";
+      setPreviewFailed(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       alert("Karya berhasil diunggah!");
       navigate("/profil");
     } catch (error) {
@@ -189,10 +197,11 @@ function UploadKarya() {
             }}
             onClick={() => document.getElementById("fileInput").click()}
           >
-            {preview ? (
+            {previewUrl && !previewFailed ? (
               <img
-                src={preview}
+                src={previewUrl}
                 alt="preview"
+                onError={() => setPreviewFailed(true)}
                 style={{
                   width: "100px",
                   height: "100px",
@@ -204,7 +213,9 @@ function UploadKarya() {
               />
             ) : (
               <p style={{ margin: 0, color: "#E8640C" }}>
-                + Klik untuk pilih file
+                {form.gambar
+                  ? "Preview foto tidak tersedia."
+                  : "+ Klik untuk pilih file"}
               </p>
             )}
 

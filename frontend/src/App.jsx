@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 
 import Navbar from "./components/Navbar";
@@ -27,10 +27,31 @@ function App() {
   const [sedangDipelajari, setSedangDipelajari] = useState([]);
   const [nilaiKuis, setNilaiKuis] = useState({});
 
+  const handleMulaiDipelajari = useCallback((id) => {
+    setSedangDipelajari((current) =>
+      current.includes(id) ? current : [...current, id]
+    );
+  }, []);
+
   // ✅ AUTO LOGIN (CEK TOKEN)
   useEffect(() => {
     const token = localStorage.getItem("token");
     setIsLoggedIn(!!token);
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      const hadToken = Boolean(localStorage.getItem("token"));
+      localStorage.removeItem("token");
+      setIsLoggedIn(false);
+      if (hadToken) {
+        window.alert("Sesi login berakhir. Silakan masuk kembali.");
+      }
+    };
+
+    window.addEventListener("nekakultur:unauthorized", handleUnauthorized);
+    return () =>
+      window.removeEventListener("nekakultur:unauthorized", handleUnauthorized);
   }, []);
 
   // 🔓 LOGOUT
@@ -99,11 +120,7 @@ function App() {
                               JSON.stringify(updated),
                             );
                           }}
-                          onMulaiDipelajari={(id) => {
-                            if (!sedangDipelajari.includes(id)) {
-                              setSedangDipelajari([...sedangDipelajari, id]);
-                            }
-                          }}
+                          onMulaiDipelajari={handleMulaiDipelajari}
                         />
                       </PageTransition>
                     }

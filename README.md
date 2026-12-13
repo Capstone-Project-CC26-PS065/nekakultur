@@ -27,8 +27,8 @@ NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Ex
 ## Deploy
 
 - **Frontend/Vercel:** atur `VITE_API_URL` ke URL publik backend. Jangan menaruh database URL atau JWT secret di environment frontend.
-- **Backend:** atur `NODE_ENV=production`, `MYSQL_URL`, `JWT_SECRET` (acak, minimal 32 karakter), dan `FRONTEND_URL` ke domain frontend Vercel yang persis. Beberapa origin dapat dipisahkan dengan koma. Backend memakai `PORT` yang disediakan platform atau `5000` sebagai fallback.
-- API menggunakan token JWT dalam header `Authorization: Bearer ...`; CORS mengizinkan header tersebut dan tidak memakai cookie lintas domain. Pada production hanya origin di `FRONTEND_URL` yang diizinkan.
+- **Backend:** atur `NODE_ENV=production`, `MYSQL_URL`, `JWT_SECRET` (acak, minimal 32 karakter), dan `CLIENT_URL` ke domain frontend Vercel yang persis. Beberapa origin dapat dipisahkan dengan koma. `JWT_EXPIRES_IN` opsional (default `1d`); `PORT` memakai nilai dari platform atau `5000` sebagai fallback.
+- API menggunakan token JWT dalam header `Authorization: Bearer ...`; CORS mengizinkan header tersebut dan tidak memakai cookie lintas domain. Pada production hanya origin di `CLIENT_URL` yang diizinkan.
 - Jangan commit file `.env`; gunakan pengaturan environment pada platform deploy. Kegagalan koneksi MySQL akan tercatat di log backend dan mencegah server mulai.
 
 ## Foto karya

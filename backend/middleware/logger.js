@@ -1,5 +1,7 @@
 const logger = (req, res, next) => {
-  console.log(`${req.method} ${req.path}`);
+  if (process.env.HTTP_LOGGING === "true") {
+    console.log(`${req.method} ${req.path}`);
+  }
   return next();
 };
 
