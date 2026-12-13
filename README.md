@@ -34,10 +34,10 @@ NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Ex
 ## Skema Supabase
 
 1. Buka **SQL Editor** pada proyek Supabase.
-2. Jalankan isi [`backend/sql/schema.sql`](backend/sql/schema.sql) untuk membuat tabel pengguna yang digunakan API.
+2. Jalankan isi [`backend/sql/schema.sql`](backend/sql/schema.sql) untuk membuat tabel pengguna, materi, dan kuis serta memasukkan data awal materi/kuis.
 3. Salin connection string PostgreSQL dari pengaturan database Supabase ke `DATABASE_URL` di environment backend. Aktifkan `DB_SSL=true`. `DATABASE_URL` hanya untuk backend.
 
-Backend juga menjalankan `sequelize.sync()` saat startup untuk memastikan model pengguna tersedia.
+Backend juga menjalankan `sequelize.sync()` saat startup untuk memastikan model pengguna tersedia. Saat ini API materi, kuis, dan progres masih membaca array di `backend/data/`, bukan tabel SQL; tabel materi/kuis pada skrip ini menyiapkan struktur dan seed PostgreSQL, tetapi belum menjadi sumber data endpoint tersebut.
 
 ## Foto karya
 
