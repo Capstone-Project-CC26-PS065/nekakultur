@@ -7,6 +7,7 @@ const databaseUrl =
 
 const isSupabaseUrl = /supabase\.(co|com)/i.test(databaseUrl);
 const sslEnabled = process.env.DB_SSL === "true" || isSupabaseUrl;
+const isVercel = process.env.VERCEL === "1";
 
 const sequelize = new Sequelize(databaseUrl, {
   dialect: "postgres",
@@ -23,7 +24,7 @@ const sequelize = new Sequelize(databaseUrl, {
       : {}),
   },
   pool: {
-    max: 5,
+    max: isVercel ? 1 : 5,
     min: 0,
     acquire: 5000,
     idle: 10000,

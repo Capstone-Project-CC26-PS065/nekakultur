@@ -27,7 +27,9 @@ NekaKultur adalah frontend edukasi budaya berbasis React/Vite dan API Node.js/Ex
 ## Deploy
 
 - **Frontend/Vercel:** atur `VITE_API_URL` ke URL publik backend. Jangan menaruh database URL atau JWT secret di environment frontend.
-- **Backend:** atur `NODE_ENV=production`, `DATABASE_URL` PostgreSQL, `DB_SSL=true` untuk Supabase, `JWT_SECRET` (acak, minimal 32 karakter), dan `CLIENT_URL` ke domain frontend Vercel. Beberapa origin dapat dipisahkan dengan koma. `JWT_EXPIRES_IN` opsional (default `1d`); `PORT` memakai nilai dari platform atau `5000` sebagai fallback.
+- **Backend/Vercel:** atur Root Directory proyek Vercel ke `backend/`, lalu deploy. Vercel memakai `backend/vercel.json` dan Express app yang diekspor dari `server.js`; serverless runtime yang menangani port, jadi `PORT` hanya diperlukan untuk development lokal.
+- Atur `NODE_ENV=production`, `DATABASE_URL` PostgreSQL, `DB_SSL=true` untuk Supabase, `JWT_SECRET` (acak, minimal 32 karakter), dan `CLIENT_URL` ke domain frontend Vercel. Beberapa origin dapat dipisahkan dengan koma. `JWT_EXPIRES_IN` opsional (default `1d`).
+- Pool Sequelize dibatasi satu koneksi per instance Vercel. Untuk deployment dengan banyak instance, gunakan Supabase connection pooler dan jalankan skrip skema Supabase sebelum menerima trafik.
 - API menggunakan token JWT dalam header `Authorization: Bearer ...`; CORS mengizinkan header tersebut dan tidak memakai cookie lintas domain. Origin `CLIENT_URL` dan `http://localhost:5173` diizinkan.
 - Jangan commit file `.env`; gunakan pengaturan environment pada platform deploy. Kegagalan koneksi PostgreSQL dicatat di log dan endpoint readiness tetap tidak siap.
 

@@ -13,15 +13,36 @@ const progressRoutes = require("./routes/progressRoutes");
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
 let databaseStatus = "starting";
+let databaseInitialization = null;
 const clientUrl = process.env.CLIENT_URL || process.env.FRONTEND_URL || "";
+const clientOrigins = clientUrl
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 const allowedOrigins = [
-  ...clientUrl
-    .split(",")
-    .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean),
+  ...clientOrigins,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
+
+const ensureDatabaseReady = () => {
+  if (!databaseInitialization) {
+    const { connectDB, initializeDatabase } = require("./config/db");
+    const initialize =
+      process.env.VERCEL === "1" ? connectDB : initializeDatabase;
+
+    databaseInitialization = initialize()
+      .then(() => {
+        databaseStatus = "ready";
+      })
+      .catch((error) => {
+        databaseStatus = "unavailable";
+        databaseInitialization = null;
+        throw error;
+      });
+  }
+  return databaseInitialization;
+};
 
 app.use(helmet());
 app.use(
@@ -61,18 +82,24 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.get("/ready", (req, res) => {
-  const ready = databaseStatus === "ready";
-  res.status(ready ? 200 : 503).json({ status: databaseStatus });
+app.get("/ready", async (req, res) => {
+  try {
+    await ensureDatabaseReady();
+    return res.json({ status: "ready" });
+  } catch {
+    return res.status(503).json({ status: databaseStatus });
+  }
 });
 
-app.use("/api/users", (req, res, next) => {
-  if (databaseStatus !== "ready") {
+app.use("/api/users", async (req, res, next) => {
+  try {
+    await ensureDatabaseReady();
+    return next();
+  } catch (error) {
     return res.status(503).json({
-      message: "Database belum siap; coba lagi sebentar.",
+      message: "Database belum tersedia; coba lagi sebentar.",
     });
   }
-  return next();
 }, userRoutes);
 app.use("/api/learning", learningRoutes);
 app.use("/api/quiz", quizRoutes);
@@ -111,14 +138,21 @@ const validateEnvironment = () => {
     throw new Error("PORT harus berupa angka antara 1 dan 65535.");
   }
 
-  if (isProduction && !allowedOrigins.length) {
+  if (isProduction && !clientOrigins.length) {
     throw new Error("CLIENT_URL wajib diatur untuk CORS production.");
   }
 };
 
+if (isProduction) {
+  validateEnvironment();
+}
+
 const start = () => {
   validateEnvironment();
-  const { initializeDatabase } = require("./config/db");
+  if (isProduction) {
+    throw new Error("Server production harus dijalankan sebagai Serverless Function.");
+  }
+
   const port = Number(process.env.PORT) || 5000;
   const server = app.listen(port, "0.0.0.0", () => {
     console.log(`Server listening on port ${port}`);
@@ -129,18 +163,14 @@ const start = () => {
     process.exitCode = 1;
   });
 
-  initializeDatabase()
-    .then(() => {
-      databaseStatus = "ready";
-    })
-    .catch(() => {
-      databaseStatus = "unavailable";
-    });
+  ensureDatabaseReady().catch((error) => {
+    console.error("Database unavailable during startup:", error.message);
+  });
 
   return server;
 };
 
-if (require.main === module) {
+if (require.main === module && !isProduction) {
   try {
     start();
   } catch (err) {
@@ -149,4 +179,5 @@ if (require.main === module) {
   }
 }
 
-module.exports = { app, start };
+app.start = start;
+module.exports = app;
