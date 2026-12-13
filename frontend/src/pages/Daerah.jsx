@@ -134,8 +134,6 @@ function Daerah({ sudahDibaca = [] }) {
   useEffect(() => {
     const token = localStorage.getItem("token");
 
-    console.log("TOKEN:", token);
-
     fetch(`${API}/api/learning/materials?level=beginner`, {
       headers: {
         Authorization: `Bearer ${token}`,

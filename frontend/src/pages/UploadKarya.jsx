@@ -1,67 +1,128 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
+const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
+const localImageLimit = 2 * 1024 * 1024;
+const cloudImageLimit = 10 * 1024 * 1024;
 
 function UploadKarya() {
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState("");
   const [form, setForm] = useState({
     judul: "",
     deskripsi: "",
     gambar: null,
   });
 
+  useEffect(() => {
+    if (!form.gambar) {
+      setPreview("");
+      return undefined;
+    }
+
+    const previewUrl = URL.createObjectURL(form.gambar);
+    setPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [form.gambar]);
+
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
     if (name === "gambar") {
       const file = files[0];
+      if (!file) return;
 
-      if (file && !file.type.startsWith("image/")) {
+      if (!file.type.startsWith("image/")) {
         alert("File harus berupa gambar!");
         return;
       }
 
-      setForm({ ...form, gambar: file });
+      const maxSize =
+        cloudName && uploadPreset ? cloudImageLimit : localImageLimit;
+      if (file.size > maxSize) {
+        alert(
+          `Ukuran foto maksimal ${Math.round(maxSize / 1024 / 1024)} MB.`
+        );
+        return;
+      }
+
+      setForm((current) => ({ ...current, gambar: file }));
     } else {
-      setForm({ ...form, [name]: value });
+      setForm((current) => ({ ...current, [name]: value }));
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.judul || !form.deskripsi || !form.gambar) {
+    if (!form.judul.trim() || !form.deskripsi.trim() || !form.gambar) {
       alert("Lengkapi semua data!");
       return;
     }
 
-    const reader = new FileReader();
+    if (Boolean(cloudName) !== Boolean(uploadPreset)) {
+      alert(
+        "Konfigurasi Cloudinary belum lengkap. Isi cloud name dan upload preset."
+      );
+      return;
+    }
 
-    reader.onloadend = () => {
-      const existing = JSON.parse(localStorage.getItem("karya")) || [];
+    setUploading(true);
+    try {
+      let imageUrl;
+      if (cloudName && uploadPreset) {
+        const uploadData = new FormData();
+        uploadData.append("file", form.gambar);
+        uploadData.append("upload_preset", uploadPreset);
 
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+          { method: "POST", body: uploadData }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.secure_url) {
+          throw new Error(result.error?.message || "Gagal mengunggah foto ke Cloudinary");
+        }
+        imageUrl = result.secure_url;
+      } else {
+        imageUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("File foto tidak dapat dibaca"));
+          reader.readAsDataURL(form.gambar);
+        });
+      }
+
+      const existing = JSON.parse(localStorage.getItem("karya") || "[]");
       const newKarya = {
         id: Date.now(),
-        judul: form.judul,
-        deskripsi: form.deskripsi,
-        gambar: reader.result,
+        judul: form.judul.trim(),
+        deskripsi: form.deskripsi.trim(),
+        gambar: imageUrl,
       };
-
       localStorage.setItem("karya", JSON.stringify([newKarya, ...existing]));
-
       setForm({
         judul: "",
         deskripsi: "",
         gambar: null,
       });
-
+      fileInputRef.current.value = "";
       alert("Karya berhasil diunggah!");
       navigate("/profil");
-    };
-
-    reader.readAsDataURL(form.gambar);
+    } catch (error) {
+      console.error("Upload karya gagal:", error);
+      alert(
+        error.name === "QuotaExceededError"
+          ? "Penyimpanan browser penuh. Atur Cloudinary untuk unggahan cloud."
+          : error.message || "Karya gagal diunggah."
+      );
+    } finally {
+      setUploading(false);
+    }
   };
-
-  const preview = form.gambar ? URL.createObjectURL(form.gambar) : null;
 
   return (
     <div style={{ backgroundColor: "#F5EBDD", minHeight: "100vh" }}>
@@ -155,6 +216,7 @@ function UploadKarya() {
 
             <input
               id="fileInput"
+              ref={fileInputRef}
               type="file"
               name="gambar"
               accept="image/*"
@@ -163,7 +225,9 @@ function UploadKarya() {
             />
           </div>
 
-          <button style={btnStyle}>Upload</button>
+          <button style={btnStyle} disabled={uploading}>
+            {uploading ? "Mengunggah..." : "Upload"}
+          </button>
         </form>
       </div>
     </div>

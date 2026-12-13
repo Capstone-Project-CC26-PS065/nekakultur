@@ -4,27 +4,32 @@ const progress = require("../data/progress");
 exports.getProgress = (req, res) => {
   const { userId } = req.params;
 
-  const userProgress = progress.filter((p) => p.userId == userId);
+  if (String(req.user.id) !== String(userId)) {
+    return res.status(403).json({ message: "Tidak memiliki akses ke progress ini" });
+  }
 
-  res.json(userProgress);
+  const userProgress = progress.filter(
+    (item) => String(item.userId) === String(req.user.id)
+  );
+
+  return res.json(userProgress);
 };
 
-// UPDATE PROGRESS (MANUAL)
 exports.updateProgress = (req, res) => {
-  const { userId, completedMaterials } = req.body;
+  const { completedMaterials } = req.body || {};
 
-  if (!userId) {
-    return res.status(400).json({ message: "User ID wajib" });
+  if (completedMaterials !== undefined && !Array.isArray(completedMaterials)) {
+    return res.status(400).json({ message: "completedMaterials harus berupa array" });
   }
 
   const newProgress = {
-    userId,
+    userId: req.user.id,
     completedMaterials: completedMaterials || [],
   };
 
   progress.push(newProgress);
 
-  res.json({
+  return res.json({
     message: "Progress diperbarui",
     data: newProgress,
   });

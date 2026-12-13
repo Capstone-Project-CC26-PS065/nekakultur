@@ -12,10 +12,10 @@ exports.getQuiz = (req, res) => {
 
 // SUBMIT QUIZ
 exports.submitQuiz = (req, res) => {
-  const { userId, answers } = req.body;
+  const { answers } = req.body || {};
 
-  if (!userId || !answers) {
-    return res.status(400).json({ message: "Data tidak lengkap" });
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
+    return res.status(400).json({ message: "Jawaban kuis wajib diisi" });
   }
 
   let score = 0;
@@ -33,12 +33,12 @@ exports.submitQuiz = (req, res) => {
 
   // Update progress
   progress.push({
-    userId,
+    userId: req.user.id,
     score,
     level,
   });
 
-  res.json({
+  return res.json({
     message: "Quiz selesai",
     score,
     level,

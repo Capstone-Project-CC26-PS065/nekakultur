@@ -91,25 +91,51 @@ const dataProvinsi = {
   },
 };
 
+const getYouTubeEmbedUrl = (value) => {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, "");
+    let videoId;
+
+    if (host === "youtu.be") {
+      videoId = url.pathname.slice(1);
+    } else if (host === "youtube.com" || host === "m.youtube.com") {
+      videoId = url.pathname.startsWith("/embed/")
+        ? url.pathname.split("/")[2]
+        : url.searchParams.get("v");
+    }
+
+    return videoId && /^[\w-]{11}$/.test(videoId)
+      ? `https://www.youtube-nocookie.com/embed/${videoId}`
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
   const { id } = useParams();
   const dibaca = sudahDibaca.includes(id);
   const provinsi = dataProvinsi[id];
+  const slideshow = provinsi?.slideshow || [];
+  const galeri = provinsi?.galeri || [];
+  const videoEmbedUrl = getYouTubeEmbedUrl(provinsi?.video);
   const [activeSlide, setActiveSlide] = useState(0);
+  const slideIndex = slideshow.length ? activeSlide % slideshow.length : 0;
 
   useEffect(() => {
     if (onMulaiDipelajari) onMulaiDipelajari(id);
   }, [id]);
 
   useEffect(() => {
-    if (!provinsi) return;
+    if (!slideshow.length) return undefined;
     const interval = setInterval(() => {
-      setActiveSlide((prev) =>
-        prev === provinsi.slideshow.length - 1 ? 0 : prev + 1,
-      );
+      setActiveSlide((prev) => (prev + 1) % slideshow.length);
     }, 2000);
     return () => clearInterval(interval);
-  }, [provinsi]);
+  }, [slideshow.length]);
 
   if (!provinsi) {
     return (
@@ -136,7 +162,7 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
             boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
           }}
         >
-          {provinsi.slideshow.map((item, i) => (
+          {slideshow.map((item, i) => (
             <img
               key={i}
               src={item.foto}
@@ -153,6 +179,11 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
               }}
             />
           ))}
+          {!slideshow.length && (
+            <p style={{ color: "#fff", textAlign: "center", padding: "32px" }}>
+              Foto belum tersedia.
+            </p>
+          )}
 
           <div
             style={{
@@ -186,7 +217,7 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
                 margin: 0,
               }}
             >
-              {provinsi.slideshow[activeSlide].caption}
+              {slideshow[slideIndex]?.caption || ""}
             </p>
           </div>
 
@@ -240,7 +271,7 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
               zIndex: 2,
             }}
           >
-            {provinsi.slideshow.map((_, i) => (
+            {slideshow.map((_, i) => (
               <div
                 key={i}
                 onClick={() => setActiveSlide(i)}
@@ -284,26 +315,30 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
         >
           Video Budaya {provinsi.nama}
         </h2>
-        <div
-          style={{
-            borderRadius: "16px",
-            overflow: "hidden",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-            width: "100%",
-            height: "clamp(220px, 40vw, 450px)",
-          }}
-        >
-          <iframe
-            src={provinsi.video}
-            title="YouTube video player"
+        {videoEmbedUrl ? (
+          <div
             style={{
+              borderRadius: "16px",
+              overflow: "hidden",
+              boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
               width: "100%",
-              height: "100%",
-              border: "none",
+              aspectRatio: "16 / 9",
+              maxHeight: "450px",
             }}
-            allowFullScreen
-          />
-        </div>
+          >
+            <iframe
+              src={videoEmbedUrl}
+              title={`Video budaya ${provinsi.nama}`}
+              style={{ width: "100%", height: "100%", border: "none" }}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              loading="lazy"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <p style={{ color: "#888" }}>Video belum tersedia.</p>
+        )}
       </div>
 
       <div style={{ padding: "0 clamp(16px, 6vw, 80px) 48px" }}>
@@ -320,15 +355,17 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
         <p style={{ color: "#888", fontSize: "14px", marginBottom: "16px" }}>
           Eksplorasi budaya, tradisi, dan keunikan daerah ini
         </p>
+        {!galeri.length && (
+          <p style={{ color: "#888" }}>Foto galeri belum tersedia.</p>
+        )}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns:
-              window.innerWidth <= 768 ? "1fr" : "repeat(3, 1fr)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
             gap: "16px",
           }}
         >
-          {provinsi.galeri.slice(0, 3).map((item, i) => (
+          {galeri.slice(0, 3).map((item, i) => (
             <Link
               key={i}
               to={`/kategori/${id}/${item.kategori}`}
@@ -397,15 +434,14 @@ function DetailDaerah({ sudahDibaca = [], onTandai, onMulaiDipelajari }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns:
-              window.innerWidth <= 768 ? "1fr" : "repeat(2, 1fr)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
             gap: "16px",
             marginTop: "16px",
-            width: window.innerWidth <= 768 ? "100%" : "66.6%",
-            margin: window.innerWidth <= 768 ? "16px 0 0" : "16px auto 0",
+            width: "100%",
+            margin: "16px 0 0",
           }}
         >
-          {provinsi.galeri.slice(3).map((item, i) => (
+          {galeri.slice(3).map((item, i) => (
             <Link
               key={i}
               to={`/kategori/${id}/${item.kategori}`}

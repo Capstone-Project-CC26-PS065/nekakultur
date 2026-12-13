@@ -1,9 +1,15 @@
 node_modules/
 .env
+.env.*
+!.env.example
 frontend/node_modules/
 backend/node_modules/
 frontend/dist/
-.env
-.env.local
 .DS_Store
 Thumbs.db
+*.swp
+*.swo
+*.tmp
+*.temp
+*.orig
+*~
